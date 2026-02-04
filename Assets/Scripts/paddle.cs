@@ -1,23 +1,26 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-public class paddle : MonoBehaviour
+public class Paddle : MonoBehaviour
 {
-    public bool isPlayer1;
+    public float speed = 15f;
 
-    public float speed;
-
-    public Rigidbody rb;
-
+    private Rigidbody rb;
     private float movement;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+
+    void Awake()
     {
-        
+        rb = GetComponent<Rigidbody>();
     }
 
-    // Update is called once per frame
-    void Update()
+    // Unity 6-compatible input callback
+    public void OnMove(InputAction.CallbackContext context)
     {
-        
+        movement = context.ReadValue<float>();
+    }
+
+    void FixedUpdate()
+    {
+        rb.linearVelocity = new Vector3(0, movement * speed, 0);
     }
 }
