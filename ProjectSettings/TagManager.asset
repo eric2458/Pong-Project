@@ -6,6 +6,8 @@ TagManager:
   tags:
   - Paddle
   - Wall
+  - LeftGoal
+  - RightGoal
   layers:
   - Default
   - TransparentFX

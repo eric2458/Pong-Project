@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 public class BallMovement : MonoBehaviour
 {
@@ -9,12 +9,9 @@ public class BallMovement : MonoBehaviour
     public float maxSpeed = 15f;
     public float curveFactor = 0.5f;
 
-    [Header("Field Bounds")]
-    public float xBound = 20f;          // horizontal field limit
-
-    [Header("UI Elements")]
-    public Text player1ScoreText;
-    public Text player2ScoreText;
+    [Header("UI")]
+    public TMP_Text player1ScoreText;
+    public TMP_Text player2ScoreText;
 
     private Rigidbody rb;
     private float currentSpeed;
@@ -22,17 +19,19 @@ public class BallMovement : MonoBehaviour
     private int player1Score = 0;
     private int player2Score = 0;
 
+    private const int WIN_SCORE = 3;
+
     void Start()
     {
         rb = GetComponent<Rigidbody>();
 
         rb.linearDamping = 0f;
-        rb.angularDamping = 0.05f; // allows spin
+        rb.angularDamping = 0.05f;
         rb.useGravity = false;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-        rb.freezeRotation = false; // allow spinning
+        rb.freezeRotation = false;
 
-        currentSpeed = baseSpeed;
+        ResetScores();
         LaunchBall();
     }
 
@@ -45,13 +44,12 @@ public class BallMovement : MonoBehaviour
 
     void OnCollisionEnter(Collision collision)
     {
-        Vector3 vel = rb.linearVelocity;
-
         if (collision.gameObject.CompareTag("Paddle"))
         {
             float directionX = collision.transform.position.x < 0 ? 1 : -1;
-            float paddleY = collision.transform.position.y;
-            float hitPoint = (transform.position.y - paddleY) / collision.collider.bounds.size.y;
+
+            float hitPoint = (transform.position.y - collision.transform.position.y)
+                             / collision.collider.bounds.size.y;
 
             Vector3 newDir = new Vector3(directionX, hitPoint, 0).normalized;
             newDir.y += Random.Range(-curveFactor, curveFactor);
@@ -66,35 +64,69 @@ public class BallMovement : MonoBehaviour
         }
     }
 
-    void Update()
+    void OnTriggerEnter(Collider other)
     {
-        // Check for point scored
-        if (transform.position.x < -xBound)
+        if (other.CompareTag("LeftGoal"))
         {
             player2Score++;
-            UpdateScoreUI();
-            ResetBall();
+            HandleScore();
         }
-        else if (transform.position.x > xBound)
+        else if (other.CompareTag("RightGoal"))
         {
             player1Score++;
-            UpdateScoreUI();
+            HandleScore();
+        }
+    }
+
+    void HandleScore()
+    {
+        UpdateScoreUI();
+
+        if (player1Score >= WIN_SCORE)
+        {
+            Debug.Log("Game Over, Left Paddle Wins");
+            ResetGame();
+        }
+        else if (player2Score >= WIN_SCORE)
+        {
+            Debug.Log("Game Over, Right Paddle Wins");
+            ResetGame();
+        }
+        else
+        {
             ResetBall();
         }
     }
 
     void ResetBall()
     {
+        rb.linearVelocity = Vector3.zero;
         transform.position = Vector3.zero;
         currentSpeed = baseSpeed;
-        LaunchBall();
+
+        Invoke(nameof(LaunchBall), 0.5f);
+    }
+
+    void ResetGame()
+    {
+        ResetScores();
+        ResetBall();
+    }
+
+    void ResetScores()
+    {
+        player1Score = 0;
+        player2Score = 0;
+        currentSpeed = baseSpeed;
+        UpdateScoreUI();
     }
 
     void UpdateScoreUI()
     {
-        if (player1ScoreText != null)
+        if (player1ScoreText)
             player1ScoreText.text = player1Score.ToString();
-        if (player2ScoreText != null)
+
+        if (player2ScoreText)
             player2ScoreText.text = player2Score.ToString();
     }
 }

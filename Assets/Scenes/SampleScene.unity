@@ -617,9 +617,8 @@ MonoBehaviour:
   speedIncrease: 1.5
   maxSpeed: 40
   curveFactor: 1
-  xBound: 20
-  player1ScoreText: {fileID: 0}
-  player2ScoreText: {fileID: 0}
+  player1ScoreText: {fileID: 175948633}
+  player2ScoreText: {fileID: 2052591220}
 --- !u!135 &242565816
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1106,7 +1105,7 @@ GameObject:
   - component: {fileID: 1112054357}
   m_Layer: 0
   m_Name: player2Goal
-  m_TagString: Player
+  m_TagString: RightGoal
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1198,7 +1197,7 @@ Transform:
   m_GameObject: {fileID: 1112054356}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14.5, y: 0, z: 0}
+  m_LocalPosition: {x: 13.86, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 10, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1559,7 +1558,7 @@ Transform:
   m_GameObject: {fileID: 1252854332}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 14.5, y: -5.08, z: 0}
+  m_LocalPosition: {x: 15.47, y: -5.08, z: 0}
   m_LocalScale: {x: 1, y: 10, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1657,7 +1656,7 @@ GameObject:
   - component: {fileID: 1511610752}
   m_Layer: 0
   m_Name: player1Goal
-  m_TagString: Player
+  m_TagString: LeftGoal
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
