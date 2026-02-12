@@ -1,8 +1,13 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.InputSystem;
+using System.Collections;
 
 public class BallMovement : MonoBehaviour
 {
+    private AudioSource audioSource;
+    public AudioClip paddleHitSound;
+
     [Header("Speed Settings")]
     public float baseSpeed = 8f;
     public float speedIncrease = 0.5f;
@@ -13,26 +18,42 @@ public class BallMovement : MonoBehaviour
     public TMP_Text player1ScoreText;
     public TMP_Text player2ScoreText;
 
+    [Header("Game Over UI")]
+    public TMP_Text gameOverText;
+
     private Rigidbody rb;
     private float currentSpeed;
 
     private int player1Score = 0;
     private int player2Score = 0;
 
-    private const int WIN_SCORE = 3;
+    private const int WIN_SCORE = 5; 
+    private bool gameOver = false;
+
+    private Coroutine gameOverCoroutine;
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        audioSource = GetComponent<AudioSource>();
 
         rb.linearDamping = 0f;
         rb.angularDamping = 0.05f;
         rb.useGravity = false;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-        rb.freezeRotation = false;
+
+        if (gameOverText) gameOverText.gameObject.SetActive(false);
 
         ResetScores();
         LaunchBall();
+    }
+
+    void Update()
+    {
+        if (gameOver && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            RestartGame();
+        }
     }
 
     void LaunchBall()
@@ -44,6 +65,8 @@ public class BallMovement : MonoBehaviour
 
     void OnCollisionEnter(Collision collision)
     {
+        if (gameOver) return;
+
         if (collision.gameObject.CompareTag("Paddle"))
         {
             float directionX = collision.transform.position.x < 0 ? 1 : -1;
@@ -56,9 +79,19 @@ public class BallMovement : MonoBehaviour
 
             currentSpeed = Mathf.Min(currentSpeed + speedIncrease, maxSpeed);
             rb.linearVelocity = newDir.normalized * currentSpeed;
-        }
+            
+            if (audioSource && paddleHitSound)
+            {
+                float speed = rb.linearVelocity.magnitude;
+                float t = Mathf.InverseLerp(baseSpeed, maxSpeed, speed);
+                
+                audioSource.pitch = Mathf.Lerp(0.9f, 1.3f, t);
+                audioSource.volume = Mathf.Lerp(0.5f, 1f, t);
 
-        if (collision.gameObject.CompareTag("Wall"))
+                audioSource.PlayOneShot(paddleHitSound);
+            }
+        }
+        else if (collision.gameObject.CompareTag("Wall"))
         {
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, -rb.linearVelocity.y, 0);
         }
@@ -66,6 +99,8 @@ public class BallMovement : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
+        if (gameOver) return;
+
         if (other.CompareTag("LeftGoal"))
         {
             player2Score++;
@@ -83,19 +118,33 @@ public class BallMovement : MonoBehaviour
         UpdateScoreUI();
 
         if (player1Score >= WIN_SCORE)
-        {
-            Debug.Log("Game Over, Left Paddle Wins");
-            ResetGame();
-        }
+            EndGame("Player 1 Wins!");
         else if (player2Score >= WIN_SCORE)
-        {
-            Debug.Log("Game Over, Right Paddle Wins");
-            ResetGame();
-        }
+            EndGame("Player 2 Wins!");
         else
-        {
             ResetBall();
-        }
+    }
+
+    void EndGame(string message)
+    {
+        gameOver = true;
+
+        rb.linearVelocity = Vector3.zero;
+        rb.isKinematic = true;
+
+        ShowGameOverUI(message);
+    }
+
+    void RestartGame()
+    {
+        gameOver = false;
+
+        rb.isKinematic = false;
+
+        HideGameOverUI();
+
+        ResetScores();
+        ResetBall();
     }
 
     void ResetBall()
@@ -105,12 +154,6 @@ public class BallMovement : MonoBehaviour
         currentSpeed = baseSpeed;
 
         Invoke(nameof(LaunchBall), 0.5f);
-    }
-
-    void ResetGame()
-    {
-        ResetScores();
-        ResetBall();
     }
 
     void ResetScores()
@@ -123,10 +166,53 @@ public class BallMovement : MonoBehaviour
 
     void UpdateScoreUI()
     {
-        if (player1ScoreText)
-            player1ScoreText.text = player1Score.ToString();
+        if (player1ScoreText) player1ScoreText.text = player1Score.ToString();
+        if (player2ScoreText) player2ScoreText.text = player2Score.ToString();
+    }
+    
+    void ShowGameOverUI(string message)
+    {
+        if (!gameOverText) return;
 
-        if (player2ScoreText)
-            player2ScoreText.text = player2Score.ToString();
+        gameOverText.gameObject.SetActive(true);
+        gameOverText.text = message + "\n<size=60%>Press SPACE to Restart</size>";
+
+        if (gameOverCoroutine != null) StopCoroutine(gameOverCoroutine);
+        gameOverCoroutine = StartCoroutine(GameOverAnimation());
+    }
+
+    void HideGameOverUI()
+    {
+        if (!gameOverText) return;
+
+        if (gameOverCoroutine != null) StopCoroutine(gameOverCoroutine);
+        gameOverCoroutine = null;
+
+        gameOverText.gameObject.SetActive(false);
+    }
+
+    IEnumerator GameOverAnimation()
+    {
+        float t = 0f;
+        gameOverText.alpha = 0f;
+        gameOverText.transform.localScale = Vector3.one * 0.65f;
+
+        while (t < 1f)
+        {
+            t += Time.unscaledDeltaTime * 4f;
+            float eased = Mathf.SmoothStep(0f, 1f, t);
+
+            gameOverText.alpha = eased;
+            gameOverText.transform.localScale = Vector3.Lerp(Vector3.one * 0.65f, Vector3.one, eased);
+
+            yield return null;
+        }
+
+        while (gameOver)
+        {
+            float pulse = 1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.03f;
+            gameOverText.transform.localScale = Vector3.one * pulse;
+            yield return null;
+        }
     }
 }
