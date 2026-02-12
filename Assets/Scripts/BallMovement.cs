@@ -27,15 +27,21 @@ public class BallMovement : MonoBehaviour
     private int player1Score = 0;
     private int player2Score = 0;
 
-    private const int WIN_SCORE = 5; 
+    private const int WIN_SCORE = 5;
     private bool gameOver = false;
 
     private Coroutine gameOverCoroutine;
+
+    // ✅ NEW: spawner reference
+    private PowerUpSpawner powerUpSpawner;
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
         audioSource = GetComponent<AudioSource>();
+
+        // ✅ NEW: find the spawner in the scene
+        powerUpSpawner = FindObjectOfType<PowerUpSpawner>();
 
         rb.linearDamping = 0f;
         rb.angularDamping = 0.05f;
@@ -79,12 +85,13 @@ public class BallMovement : MonoBehaviour
 
             currentSpeed = Mathf.Min(currentSpeed + speedIncrease, maxSpeed);
             rb.linearVelocity = newDir.normalized * currentSpeed;
-            
+
+            // Sound changes with speed
             if (audioSource && paddleHitSound)
             {
                 float speed = rb.linearVelocity.magnitude;
                 float t = Mathf.InverseLerp(baseSpeed, maxSpeed, speed);
-                
+
                 audioSource.pitch = Mathf.Lerp(0.9f, 1.3f, t);
                 audioSource.volume = Mathf.Lerp(0.5f, 1f, t);
 
@@ -117,12 +124,23 @@ public class BallMovement : MonoBehaviour
     {
         UpdateScoreUI();
 
+        // if someone won, end game (no spawn)
         if (player1Score >= WIN_SCORE)
+        {
             EndGame("Player 1 Wins!");
+            return;
+        }
         else if (player2Score >= WIN_SCORE)
+        {
             EndGame("Player 2 Wins!");
-        else
-            ResetBall();
+            return;
+        }
+
+        // ✅ NEW: every time a round ends (goal), notify spawner
+        if (powerUpSpawner != null)
+            powerUpSpawner.NotifyRoundComplete();
+
+        ResetBall();
     }
 
     void EndGame(string message)
@@ -169,7 +187,54 @@ public class BallMovement : MonoBehaviour
         if (player1ScoreText) player1ScoreText.text = player1Score.ToString();
         if (player2ScoreText) player2ScoreText.text = player2Score.ToString();
     }
-    
+
+    // =========================
+    // POWERUP EFFECTS (called by PowerUp.cs)
+    // =========================
+
+    public void ApplyBallSpeedBoost(float multiplier, float duration)
+    {
+        StartCoroutine(BallSpeedBoostRoutine(multiplier, duration));
+    }
+
+    private IEnumerator BallSpeedBoostRoutine(float multiplier, float duration)
+    {
+        float oldBase = baseSpeed;
+        float oldMax = maxSpeed;
+
+        baseSpeed *= multiplier;
+        maxSpeed *= multiplier;
+
+        currentSpeed = Mathf.Min(currentSpeed * multiplier, maxSpeed);
+        rb.linearVelocity = rb.linearVelocity.normalized * currentSpeed;
+
+        yield return new WaitForSeconds(duration);
+
+        baseSpeed = oldBase;
+        maxSpeed = oldMax;
+        currentSpeed = Mathf.Min(currentSpeed, maxSpeed);
+    }
+
+    public void ApplyPaddleGrow(GameObject paddle, float scaleMultiplier, float duration)
+    {
+        StartCoroutine(PaddleGrowRoutine(paddle.transform, scaleMultiplier, duration));
+    }
+
+    private IEnumerator PaddleGrowRoutine(Transform paddle, float scaleMultiplier, float duration)
+    {
+        Vector3 original = paddle.localScale;
+        paddle.localScale = new Vector3(original.x, original.y * scaleMultiplier, original.z);
+
+        yield return new WaitForSeconds(duration);
+
+        if (paddle != null)
+            paddle.localScale = original;
+    }
+
+    // =========================
+    // GAME OVER UI
+    // =========================
+
     void ShowGameOverUI(string message)
     {
         if (!gameOverText) return;
@@ -186,8 +251,6 @@ public class BallMovement : MonoBehaviour
         if (!gameOverText) return;
 
         if (gameOverCoroutine != null) StopCoroutine(gameOverCoroutine);
-        gameOverCoroutine = null;
-
         gameOverText.gameObject.SetActive(false);
     }
 
